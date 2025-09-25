@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Admin - Productos{% endblock %}
+{% block content %}
+<h1 class="h3 my-3">Productos</h1>
+
+<!-- Crear -->
+<form method="POST" class="row gy-2 gx-3 align-items-end mb-4">
+  <div class="col-sm-3">
+    <label class="form-label">Nombre</label>
+    <input type="text" name="nombre" class="form-control" required>
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Precio</label>
+    <input type="number" step="0.01" min="0" name="precio" class="form-control" required>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Oficina</label>
+    <select name="oficina_id" class="form-select" required>
+      <option value="">Seleccione...</option>
+      {% for o in oficinas %}
+        <option value="{{ o.id }}">{{ o.nombre }} ({{ o.ciudad }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Creado por (opcional)</label>
+    <select name="creado_por_id" class="form-select">
+      <option value="">—</option>
+      {% for u in usuarios %}
+        <option value="{{ u.id }}">{{ u.nombre }} ({{ u.email }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-1">
+    <button class="btn btn-primary w-100" type="submit">Crear</button>
+  </div>
+</form>
+
+<!-- Filtros -->
+<form class="row gy-2 gx-3 align-items-end mb-3" method="GET" action="{{ url_for('admin_productos') }}">
+  <div class="col-sm-3">
+    <label class="form-label">Nombre contiene</label>
+    <input type="text" name="q_nombre" class="form-control" value="{{ q_nombre }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Oficina</label>
+    <select name="of" class="form-select">
+      <option value="">Todas</option>
+      {% for o in oficinas %}
+        <option value="{{ o.id }}" {% if filtro_oficina_id==o.id %}selected{% endif %}>{{ o.nombre }} ({{ o.ciudad }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Creador</label>
+    <select name="cr" class="form-select">
+      <option value="">Todos</option>
+      {% for u in usuarios %}
+        <option value="{{ u.id }}" {% if filtro_creador_id==u.id %}selected{% endif %}>{{ u.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Precio mín.</label>
+    <input type="number" step="0.01" name="pmin" class="form-control" value="{{ price_min }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Precio máx.</label>
+    <input type="number" step="0.01" name="pmax" class="form-control" value="{{ price_max }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Desde</label>
+    <input type="date" name="from" class="form-control" value="{{ date_from }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Hasta</label>
+    <input type="date" name="to" class="form-control" value="{{ date_to }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Por página</label>
+    <select name="per_page" class="form-select">
+      {% for n in [5,10,20,50] %}
+        <option value="{{n}}" {% if per_page==n %}selected{% endif %}>{{n}}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin_productos') }}">Limpiar</a>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+      <tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Oficina</th><th>Creado por</th><th>Creado</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for p in productos %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.nombre }}</td>
+        <td>${{ '%.2f'|format(p.precio) }}</td>
+        <td>{{ p.oficina.nombre }} ({{ p.oficina.ciudad }})</td>
+        <td>{% if p.creado_por %}{{ p.creado_por.nombre }}{% else %}<span class="text-muted">N/A</span>{% endif %}</td>
+        <td>{{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <a class="btn btn-sm btn-warning mb-1" href="{{ url_for('admin_producto_editar', producto_id=p.id) }}">Editar</a>
+          <form method="POST" action="{{ url_for('admin_producto_eliminar', producto_id=p.id) }}"
+                style="display:inline" onsubmit="return confirm('¿Eliminar el producto {{ p.nombre }}?');">
+            <button class="btn btn-sm btn-danger mb-1" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted">Sin productos.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Paginación -->
+{% if pagination %}
+  <nav aria-label="Paginación">
+    <ul class="pagination">
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_productos', page=1,
+             q_nombre=q_nombre, of=filtro_oficina_id, cr=filtro_creador_id,
+             pmin=price_min, pmax=price_max, from=date_from, to=date_to, per_page=per_page) }}">Primera</a>
+      </li>
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_productos', page=pagination.prev_num,
+             q_nombre=q_nombre, of=filtro_oficina_id, cr=filtro_creador_id,
+             pmin=price_min, pmax=price_max, from=date_from, to=date_to, per_page=per_page) }}">Anterior</a>
+      </li>
+      <li class="page-item disabled"><span class="page-link">Página {{ pagination.page }} de {{ pagination.pages if pagination.pages>0 else 1 }}</span></li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_productos', page=pagination.next_num,
+             q_nombre=q_nombre, of=filtro_oficina_id, cr=filtro_creador_id,
+             pmin=price_min, pmax=price_max, from=date_from, to=date_to, per_page=per_page) }}">Siguiente</a>
+      </li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_productos', page=pagination.pages,
+             q_nombre=q_nombre, of=filtro_oficina_id, cr=filtro_creador_id,
+             pmin=price_min, pmax=price_max, from=date_from, to=date_to, per_page=per_page) }}">Última</a>
+      </li>
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

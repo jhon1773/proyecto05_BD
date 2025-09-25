@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Admin - Contactos{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="h3 my-3">Mensajes de Contacto</h1>
+
+  <!-- Filtros -->
+  <form class="row gy-2 gx-3 align-items-end mb-3" method="GET" action="{{ url_for('admin_contactos') }}">
+    <div class="col-sm-4">
+      <label for="q" class="form-label">Correo contiene</label>
+      <input type="text" class="form-control" id="q" name="q" placeholder="ej: @gmail.com" value="{{ q }}">
+    </div>
+    <div class="col-sm-3">
+      <label for="from" class="form-label">Desde (YYYY-MM-DD)</label>
+      <input type="date" class="form-control" id="from" name="from" value="{{ date_from }}">
+    </div>
+    <div class="col-sm-3">
+      <label for="to" class="form-label">Hasta (YYYY-MM-DD)</label>
+      <input type="date" class="form-control" id="to" name="to" value="{{ date_to }}">
+    </div>
+    <div class="col-sm-2">
+      <label for="per_page" class="form-label">Por página</label>
+      <select id="per_page" name="per_page" class="form-select">
+        {% for n in [5,10,20,50] %}
+          <option value="{{n}}" {% if per_page==n %}selected{% endif %}>{{n}}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('admin_contactos') }}">Limpiar</a>
+    </div>
+  </form>
+
+  <!-- Tabla -->
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Mensaje</th>
+          <th>Fecha</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if items and items|length > 0 %}
+          {% for c in items %}
+            <tr>
+              <td>{{ c.id }}</td>
+              <td>{{ c.nombre }}</td>
+              <td><a href="mailto:{{ c.correo }}">{{ c.correo }}</a></td>
+              <td style="max-width: 420px;">
+                {{ c.mensaje[:180] }}{% if c.mensaje|length > 180 %}…{% endif %}
+              </td>
+            <td>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+
+<td>
+  <!-- Editar: construimos la querystring sin kwargs ni ** -->
+  <a
+    class="btn btn-sm btn-warning mb-1"
+    href="{{ url_for('admin_contacto_editar', contact_id=c.id) }}?q={{ q }}&from={{ date_from }}&to={{ date_to }}&page={{ pagination.page if pagination else 1 }}&per_page={{ per_page }}"
+  >Editar</a>
+
+  <!-- Eliminar (POST) -->
+  <form
+    method="POST"
+    action="{{ url_for('admin_contacto_eliminar', contact_id=c.id) }}?q={{ q }}&from={{ date_from }}&to={{ date_to }}&page={{ pagination.page if pagination else 1 }}&per_page={{ per_page }}"
+    style="display:inline"
+    onsubmit="return confirm('¿Seguro que deseas eliminar el mensaje #{{ c.id }}?');"
+  >
+    <button type="submit" class="btn btn-sm btn-danger mb-1">Eliminar</button>
+  </form>
+</td>
+</tr>
+
+
+            
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted">No hay mensajes con esos filtros.</td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  <!-- Paginación -->
+{% if pagination %}
+  <nav aria-label="Paginación">
+    <ul class="pagination">
+
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link"
+           href="{{ url_for('admin_contactos') }}?page=1&q={{ q }}&from={{ date_from }}&to={{ date_to }}&per_page={{ per_page }}">
+           Primera
+        </a>
+      </li>
+
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link"
+           href="{{ url_for('admin_contactos') }}?page={{ pagination.prev_num }}&q={{ q }}&from={{ date_from }}&to={{ date_to }}&per_page={{ per_page }}">
+           Anterior
+        </a>
+      </li>
+
+      <li class="page-item disabled">
+        <span class="page-link">
+          Página {{ pagination.page }} de {{ pagination.pages if pagination.pages>0 else 1 }}
+        </span>
+      </li>
+
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link"
+           href="{{ url_for('admin_contactos') }}?page={{ pagination.next_num }}&q={{ q }}&from={{ date_from }}&to={{ date_to }}&per_page={{ per_page }}">
+           Siguiente
+        </a>
+      </li>
+
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link"
+           href="{{ url_for('admin_contactos') }}?page={{ pagination.pages }}&q={{ q }}&from={{ date_from }}&to={{ date_to }}&per_page={{ per_page }}">
+           Última
+        </a>
+      </li>
+
+    </ul>
+  </nav>
+{% endif %}
+
+</div>
+{% endblock %}

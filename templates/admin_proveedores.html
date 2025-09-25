@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Admin - Proveedores{% endblock %}
+{% block content %}
+<h1 class="h3 my-3">Proveedores</h1>
+
+<!-- Crear -->
+<form method="POST" class="row gy-2 gx-3 align-items-end mb-4">
+  <div class="col-sm-3">
+    <label class="form-label">Nombre</label>
+    <input type="text" name="nombre" class="form-control" required>
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Teléfono</label>
+    <input type="tel" name="telefono" class="form-control" required>
+  </div>
+  <div class="col-sm-4">
+    <label class="form-label">Producto</label>
+    <select name="producto_id" class="form-select" required>
+      <option value="">Seleccione...</option>
+      {% for p in productos %}
+        <option value="{{ p.id }}">{{ p.nombre }} - ${{ '%.2f'|format(p.precio) }} ({{ p.oficina.nombre }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-2">
+    <button class="btn btn-primary w-100" type="submit">Crear</button>
+  </div>
+</form>
+
+<!-- Filtros -->
+<form class="row gy-2 gx-3 align-items-end mb-3" method="GET" action="{{ url_for('admin_proveedores') }}">
+  <div class="col-sm-3">
+    <label class="form-label">Nombre contiene</label>
+    <input type="text" name="q_nombre" class="form-control" value="{{ q_nombre }}">
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Teléfono contiene</label>
+    <input type="text" name="q_telefono" class="form-control" value="{{ q_telefono }}">
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Producto</label>
+    <select name="pr" class="form-select">
+      <option value="">Todos</option>
+      {% for p in productos %}
+        <option value="{{ p.id }}" {% if filtro_producto_id==p.id %}selected{% endif %}>{{ p.nombre }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Desde</label>
+    <input type="date" name="from" class="form-control" value="{{ date_from }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Hasta</label>
+    <input type="date" name="to" class="form-control" value="{{ date_to }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Por página</label>
+    <select name="per_page" class="form-select">
+      {% for n in [5,10,20,50] %}
+        <option value="{{n}}" {% if per_page==n %}selected{% endif %}>{{n}}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin_proveedores') }}">Limpiar</a>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+      <tr><th>ID</th><th>Nombre</th><th>Teléfono</th><th>Producto</th><th>Precio Producto</th><th>Oficina</th><th>Creado</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for prov in proveedores %}
+      <tr>
+        <td>{{ prov.id }}</td>
+        <td>{{ prov.nombre }}</td>
+        <td>{{ prov.telefono }}</td>
+        <td>{{ prov.producto.nombre }}</td>
+        <td>${{ '%.2f'|format(prov.producto.precio) }}</td>
+        <td>{{ prov.producto.oficina.nombre }} ({{ prov.producto.oficina.ciudad }})</td>
+        <td>{{ prov.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <a class="btn btn-sm btn-warning mb-1" href="{{ url_for('admin_proveedor_editar', proveedor_id=prov.id) }}">Editar</a>
+          <form method="POST" action="{{ url_for('admin_proveedor_eliminar', proveedor_id=prov.id) }}"
+                style="display:inline" onsubmit="return confirm('¿Eliminar el proveedor {{ prov.nombre }}?');">
+            <button class="btn btn-sm btn-danger mb-1" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted">Sin proveedores.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Paginación -->
+{% if pagination %}
+  <nav aria-label="Paginación">
+    <ul class="pagination">
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_proveedores', page=1,
+             q_nombre=q_nombre, q_telefono=q_telefono, pr=filtro_producto_id,
+             from=date_from, to=date_to, per_page=per_page) }}">Primera</a>
+      </li>
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_proveedores', page=pagination.prev_num,
+             q_nombre=q_nombre, q_telefono=q_telefono, pr=filtro_producto_id,
+             from=date_from, to=date_to, per_page=per_page) }}">Anterior</a>
+      </li>
+      <li class="page-item disabled"><span class="page-link">Página {{ pagination.page }} de {{ pagination.pages if pagination.pages>0 else 1 }}</span></li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_proveedores', page=pagination.next_num,
+             q_nombre=q_nombre, q_telefono=q_telefono, pr=filtro_producto_id,
+             from=date_from, to=date_to, per_page=per_page) }}">Siguiente</a>
+      </li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_proveedores', page=pagination.pages,
+             q_nombre=q_nombre, q_telefono=q_telefono, pr=filtro_producto_id,
+             from=date_from, to=date_to, per_page=per_page) }}">Última</a>
+      </li>
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}

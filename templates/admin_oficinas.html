@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Admin - Oficinas{% endblock %}
+{% block content %}
+<h1 class="h3 my-3">Oficinas</h1>
+
+<!-- Form de creación -->
+<form method="POST" class="row gy-2 gx-3 align-items-end mb-4">
+  <div class="col-sm-5">
+    <label class="form-label">Nombre</label>
+    <input type="text" name="nombre" class="form-control" required>
+  </div>
+  <div class="col-sm-5">
+    <label class="form-label">Ciudad</label>
+    <input type="text" name="ciudad" class="form-control" required>
+  </div>
+  <div class="col-sm-2">
+    <button class="btn btn-primary w-100" type="submit">Crear</button>
+  </div>
+</form>
+
+<!-- Filtros GET -->
+<form class="row gy-2 gx-3 align-items-end mb-3" method="GET" action="{{ url_for('admin_oficinas') }}">
+  <div class="col-sm-3">
+    <label class="form-label">Nombre contiene</label>
+    <input type="text" name="q_nombre" class="form-control" value="{{ q_nombre }}">
+  </div>
+  <div class="col-sm-3">
+    <label class="form-label">Ciudad contiene</label>
+    <input type="text" name="q_ciudad" class="form-control" value="{{ q_ciudad }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Desde</label>
+    <input type="date" name="from" class="form-control" value="{{ date_from }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Hasta</label>
+    <input type="date" name="to" class="form-control" value="{{ date_to }}">
+  </div>
+  <div class="col-sm-2">
+    <label class="form-label">Por página</label>
+    <select name="per_page" class="form-select">
+      {% for n in [5,10,20,50] %}
+        <option value="{{n}}" {% if per_page==n %}selected{% endif %}>{{n}}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin_oficinas') }}">Limpiar</a>
+  </div>
+</form>
+
+<!-- Tabla -->
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+      <tr><th>ID</th><th>Nombre</th><th>Ciudad</th><th>Creada</th><th>Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for o in oficinas %}
+      <tr>
+        <td>{{ o.id }}</td>
+        <td>{{ o.nombre }}</td>
+        <td>{{ o.ciudad }}</td>
+        <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <a class="btn btn-sm btn-warning mb-1" href="{{ url_for('admin_oficina_editar', oficina_id=o.id) }}">Editar</a>
+          <form method="POST" action="{{ url_for('admin_oficina_eliminar', oficina_id=o.id) }}"
+                style="display:inline" onsubmit="return confirm('¿Eliminar la oficina {{ o.nombre }}?');">
+            <button class="btn btn-sm btn-danger mb-1" type="submit">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted">Sin oficinas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Paginación -->
+{% if pagination %}
+  <nav aria-label="Paginación">
+    <ul class="pagination">
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_oficinas', page=1, q_nombre=q_nombre, q_ciudad=q_ciudad, from=date_from, to=date_to, per_page=per_page) }}">Primera</a>
+      </li>
+      <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_oficinas', page=pagination.prev_num, q_nombre=q_nombre, q_ciudad=q_ciudad, from=date_from, to=date_to, per_page=per_page) }}">Anterior</a>
+      </li>
+      <li class="page-item disabled"><span class="page-link">Página {{ pagination.page }} de {{ pagination.pages if pagination.pages>0 else 1 }}</span></li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_oficinas', page=pagination.next_num, q_nombre=q_nombre, q_ciudad=q_ciudad, from=date_from, to=date_to, per_page=per_page) }}">Siguiente</a>
+      </li>
+      <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin_oficinas', page=pagination.pages, q_nombre=q_nombre, q_ciudad=q_ciudad, from=date_from, to=date_to, per_page=per_page) }}">Última</a>
+      </li>
+    </ul>
+  </nav>
+{% endif %}
+{% endblock %}
